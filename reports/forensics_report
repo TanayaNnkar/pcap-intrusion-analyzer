@@ -1,0 +1,88 @@
+# Network Intrusion Forensic Report
+
+**Evidence file:** `sample_intrusion.pcap`  
+**Total packets analyzed:** 5,406  
+**Capture duration:** 13:53  
+**Report generated:** 2026-06-27 01:05 UTC  
+**Analyst:** Automated detection pipeline
+
+## Executive Summary
+
+Automated analysis identified **5 findings** (1 critical, 2 high, 2 medium). The pattern — reconnaissance, credential brute forcing, periodic outbound check-ins, and a large outbound transfer — is consistent with a multi-stage intrusion: initial access via brute force, C2 establishment, and data exfiltration.
+
+## Reconstructed Timeline
+
+| Time (capture-relative) | Event |
+|---|---|
+| 00:05 – 00:32 | Reconnaissance: 203.0.113.50 probed 15 ports on 10.0.0.15 |
+| 00:06 – 02:38 | Brute force: 203.0.113.50 made 37 SSH attempts against 10.0.0.15:22 |
+| 01:26 – 02:25 | Reconnaissance: 10.0.0.15 probed 9 ports on 93.184.216.107, 93.184.216.114, 93.184.216.152, 93.184.216.20, 93.184.216.26, 93.184.216.56, 93.184.216.59, 93.184.216.60, 93.184.216.64 |
+| 03:08 – 13:29 | C2 beaconing: 10.0.0.15 -> 198.51.100.77:443, 11 check-ins, mean interval 62.16s (CV=0.106) |
+| 12:09 – 13:42 | Exfiltration: 10.0.0.15 sent 6.0 MB to 198.51.100.77:443 in 93.59s (0.51 Mbps) |
+
+## Detailed Findings
+
+### 1. Network Reconnaissance (Port Scanning)
+- **Source:** `10.0.0.15` → **Target(s):** `93.184.216.107, 93.184.216.114, 93.184.216.152, 93.184.216.20, 93.184.216.26, 93.184.216.56, 93.184.216.59, 93.184.216.60, 93.184.216.64`
+  - Probed **9 distinct ports** within 00:59
+  - Sample ports: 443
+  - MITRE ATT&CK: `T1046 - Network Service Discovery`
+- **Source:** `203.0.113.50` → **Target(s):** `10.0.0.15`
+  - Probed **15 distinct ports** within 00:27
+  - Sample ports: 21, 22, 23, 25, 80, 110, 139, 143, 443, 445, 1433, 3306, 3389, 5900, 8080
+  - MITRE ATT&CK: `T1046 - Network Service Discovery`
+
+### 2. Credential Brute Forcing
+- **Source:** `203.0.113.50` → **Target:** `10.0.0.15:22` (SSH)
+  - **37 attempts** over 152.1s (avg 4.23s between attempts)
+  - MITRE ATT&CK: `T1110 - Brute Force`
+
+### 3. Command-and-Control Beaconing
+- **Internal host:** `10.0.0.15` → **Suspected C2:** `198.51.100.77:443`
+  - **11 check-ins**, mean interval **62.16s**, CV **0.106**
+  - MITRE ATT&CK: `T1071 - Application Layer Protocol (C2)`
+
+### 4. Data Exfiltration
+- **Source:** `10.0.0.15` → **Destination:** `198.51.100.77:443`
+  - **6.0 MB** in **93.59s** (0.51 Mbps, 4287 packets)
+  - MITRE ATT&CK: `T1041 - Exfiltration Over C2 Channel`
+
+## Indicators of Compromise (IOCs)
+
+**IP addresses:**
+- `10.0.0.15`
+- `198.51.100.77`
+- `203.0.113.50`
+- `93.184.216.107`
+- `93.184.216.114`
+- `93.184.216.152`
+- `93.184.216.20`
+- `93.184.216.26`
+- `93.184.216.56`
+- `93.184.216.59`
+- `93.184.216.60`
+- `93.184.216.64`
+
+**Ports/services:**
+`21`, `22`, `23`, `25`, `80`, `110`, `139`, `143`, `443`, `445`, `1433`, `3306`, `3389`, `5900`, `8080`
+
+## MITRE ATT&CK Mapping
+
+| Stage | Technique ID | Technique Name |
+|---|---|---|
+| Reconnaissance | T1046 | Network Service Discovery |
+| Initial Access | T1110 | Brute Force |
+| Command and Control | T1071 | Application Layer Protocol (C2) |
+| Exfiltration | T1041 | Exfiltration Over C2 Channel |
+
+## Recommendations
+
+1. **Block** the identified external IPs at the perimeter.
+2. **Isolate** the affected internal host to halt C2 and exfiltration.
+3. **Reset credentials** for the targeted service and audit for unauthorized access.
+4. **Review logs** for persistence mechanisms on the affected host.
+5. **Tune detection thresholds** against your environment's real baseline.
+6. Preserve the pcap as evidence and maintain chain of custody.
+
+---
+*Generated against a synthetic lab pcap for portfolio purposes. All IPs are fictional (RFC 5737 / RFC 1918).*
